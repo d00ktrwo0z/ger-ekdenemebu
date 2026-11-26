@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google-site-verification" content="tixgt-V-Jh6xytr_HM8XT8A6Hrs4eJebqK2-xM1UP5I" />
+  <title>pythonhazırlık | İnteraktif Python Stüdyosu — Enes Altın</title>
+  <meta name="description" content="Enes Altın tarafından geliştirilen pythonhazırlık interaktif Python öğrenme stüdyosu. Canlı kod editörü, NPC video rehberi, Turtle grafik çizimi ve mini sınavlar." />
+  <meta name="author" content="Enes Altın" />
+  <link rel="canonical" href="https://trwo0z.github.io/gelismis-python/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "pythonhazırlık - İnteraktif Python Stüdyosu",
+    "url": "https://trwo0z.github.io/gelismis-python/",
+    "author": { "@type": "Person", "name": "Enes Altın" },
+    "applicationCategory": "EducationalApplication",
+    "inLanguage": "tr"
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+  <style>
+    :root {
+      --bg-main: #090d16;
+      --bg-panel: #0f172a;
+      --bg-elevated: #1e293b;
+      --bg-editor: #0b1120;
+      --border-line: rgba(148, 163, 184, 0.18);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent-purple: #a855f7;
+      --accent-purple-dark: #7e22ce;
+      --accent-gold: #eab308;
+      --accent-green: #10b981;
+      --accent-red: #f43f5e;
+    }
+
+    [data-theme="light"] {
+      --bg-main: #f3f0ff;
+      --bg-panel: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-editor: #faf8ff;
+      --border-line: rgba(124, 58, 237, 0.2);
+      --text-primary: #1e1b4b;
+      --text-secondary: #475569;
+      --accent-purple: #7c3aed;
+      --accent-purple-dark: #5b21b6;
+      --accent-gold: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Koyu tema özel arka plan çapraz beyaz-mor şeritler */
+    [data-theme="dark"] body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: repeating-linear-gradient(
+        -35deg,
+        transparent 0px,
+        transparent 68px,
+        rgba(255, 255, 255, 0.035) 69px,
+        rgba(168, 85, 247, 0.08) 71px,
+        transparent 74px
+      );
+      filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.22));
+    }
+
+    /* Kilitli Giriş Ekranı */
+    #python-studio-lock-gate {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 40%, #1e1b4b 0%, #090d16 70%, #05070c 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 99999;
+      transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #python-studio-lock-gate.gate-unlocked {
+      opacity: 0;
+      transform: translateY(-100%);
+      pointer-events: none;
+    }
+    .gate-hero-title {
+      font-size: clamp(2.3rem, 5vw, 3.9rem);
+      font-weight: 900;
+      font-style: italic;
+      background: linear-gradient(135deg, #e9d5ff 0%, #a855f7 55%, #6b21a8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.02em;
+      text-shadow: 0 10px 30px rgba(126, 34, 206, 0.35);
+      opacity: 0;
+      transform: translateY(20px);
+      animation: gateSlideUp 0.65s ease forwards 0.1s;
+    }
+    .gate-hero-sub {
+      font-size: clamp(1.15rem, 2.3vw, 1.55rem);
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #eab308;
+      margin-top: 8px;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: gateSlideUp 0.65s ease forwards 0.3s;
+    }
+    @keyframes gateSlideUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .gate-name-box {
+      margin-top: 26px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(168, 85, 247, 0.6);
+      border-left: 4px solid #eab308;
+      padding: 9px 11px;
+      border-radius: 6px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(14px);
+      animation: gateSlideUp 0.65s ease forwards 0.45s;
+    }
+    .gate-name-input {
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+      border: 1px solid #a855f7;
+      border-radius: 4px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      outline: none;
+      width: 220px;
+    }
+    .gate-name-btn {
+      background: linear-gradient(135deg, #9333ea, #6b21a8);
+      color: #fff;
+      border: 1px solid #eab308;
+      border-radius: 4px;
+      padding: 8px 16px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Üst Menü */
+    header.topbar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-panel);
+      border-bottom: 1.5px solid var(--border-line);
+      flex-shrink: 0;
+    }
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .brand-logo span { color: var(--accent-gold); }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+    .tab-btn {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-line);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.2s;
+    }
+    .tab-btn.active, .tab-btn:hover {
+      background: rgba(168, 85, 247, 0.18);
+      color: var(--text-primary);
+      border-color: var(--accent-purple);
+    }
+    .freecode-skew-btn {
+      background: linear-gradient(135deg, #9333ea, #6d28d9);
+      color: #fff;
+      border: 1px solid var(--accent-gold);
+      padding: 6px 13px;
+      border-radius: 5px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      transform: skewX(-10deg);
+      white-space: nowrap;
+    }
+    .freecode-skew-btn span { display: inline-block; transform: skewX(10deg); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+    .header-user-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 5px;
+      background: rgba(139, 92, 246, 0.16);
+      border: 1px solid rgba(168, 85, 247, 0.5);
+      border-left: 3px solid var(--accent-gold);
+      color: var(--text-primary);
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .action-pill-btn, .theme-toggle {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-line);
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .action-pill-btn:hover, .theme-toggle:hover { border-color: var(--accent-purple); }
+    #engine-status {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: rgba(234, 179, 8, 0.15);
+      color: var(--accent-gold);
+      white-space: nowrap;
+    }
+    #engine-status.ready {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent-green);
+    }
+
+    /* Ana Çalışma Alanı */
+    main.workspace {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Sol Müfredat Menüsü */
+    aside.sidebar {
+      width: 270px;
+      min-width: 210px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border-line);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 10px;
+      gap: 6px;
+    }
+    .topic-folder {
+      border: 1px solid var(--border-line);
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+    .topic-header {
+      padding: 9px 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topic-header:hover { background: rgba(168, 85, 247, 0.12); }
+    .task-list { display: none; flex-direction: column; padding: 4px 8px 8px; gap: 4px; }
+    .topic-folder.open .task-list { display: flex; }
+    .task-item {
+      padding: 6px 9px;
+      border-radius: 5px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .task-item:hover { background: rgba(168, 85, 247, 0.12); color: var(--text-primary); }
+    .task-item.active {
+      background: rgba(168, 85, 247, 0.24);
+      color: var(--text-primary);
+      font-weight: 700;
+      border-left: 3px solid var(--accent-gold);
+    }
+    .task-item.done::after { content: "✓"; color: var(--accent-green); font-weight: 900; }
+
+    .resizer {
+      width: 5px;
+      background: transparent;
+      cursor: col-resize;
+      transition: background 0.2s;
+      z-index: 5;
+    }
+    .resizer:hover { background: var(--accent-purple); }
+
+    /* Orta Panel: Görev / Konu Özeti / NPC Video / Sınav */
+    section.center-pane {
+      flex: 1.05;
+      min-width: 300px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border-line);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 16px;
+      gap: 14px;
+    }
+    .task-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-line);
+      border-radius: 10px;
+      padding: 15px;
+    }
+    .task-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      background: rgba(234, 179, 8, 0.12);
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+    .task-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 8px; }
+    .task-desc { font-size: 0.88rem; line-height: 1.6; color: var(--text-secondary); }
+
+    /* Sarı Komut Deposu & Formül Çekmecesi */
+    .command-bank {
+      background: rgba(234, 179, 8, 0.08);
+      border: 1.5px solid rgba(234, 179, 8, 0.45);
+      border-radius: 8px;
+      padding: 11px 13px;
+    }
+    .command-bank-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--accent-gold);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .cmd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cmd-chip {
+      background: var(--bg-panel);
+      color: var(--accent-gold);
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      padding: 4px 9px;
+      border-radius: 5px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .cmd-chip:hover { background: rgba(234, 179, 8, 0.2); }
+
+    .formula-drawer-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      color: #090d16;
+      border: none;
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-weight: 900;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(234, 179, 8, 0.4);
+    }
+    .formula-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--bg-editor);
+      border: 1px dashed var(--accent-gold);
+      border-radius: 6px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+    }
+    .formula-box.open { display: block; }
+
+    /* İki Kutulu Konu Özeti & Eski NPC Video Stüdyosu */
+    .lecture-choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .lecture-choice-card {
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border-line);
+      border-radius: 10px;
+      padding: 16px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .lecture-choice-card:hover, .lecture-choice-card.active {
+      border-color: var(--accent-purple);
+      box-shadow: 0 8px 24px rgba(168, 85, 247, 0.2);
+    }
+    .npc-video-stage {
+      background: linear-gradient(145deg, #13112b, #090d16);
+      border: 1.5px solid rgba(168, 85, 247, 0.5);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+      color: #f8fafc;
+    }
+    .npc-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .npc-caption-toggle {
+      background: rgba(234, 179, 8, 0.16);
+      color: #eab308;
+      border: 1px solid #eab308;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .npc-avatar-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .npc-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #9333ea, #eab308);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      flex-shrink: 0;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.5);
+    }
+    .npc-avatar.speaking { animation: npcPulse 0.9s infinite alternate; }
+    @keyframes npcPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+    .npc-board-code {
+      background: #060913;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.84rem;
+      color: #e9d5ff;
+      white-space: pre-wrap;
+      margin-bottom: 10px;
+    }
+    .npc-transcript-box {
+      background: rgba(15, 23, 42, 0.9);
+      border-left: 3px solid #eab308;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #f8fafc;
+      margin-bottom: 12px;
+    }
+    .npc-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Sağ Panel: Kod Editörü, Canlı Konsol ve Turtle Tuvali */
+    section.right-pane {
+      flex: 1.15;
+      min-width: 320px;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      overflow: hidden;
+    }
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-line);
+      gap: 8px;
+    }
+    .btn-run {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-check {
+      background: linear-gradient(135deg, #9333ea, #6d28d9);
+      color: #fff;
+      border: 1px solid var(--accent-gold);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-clear {
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-line);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #code-editor {
+      flex: 1.1;
+      width: 100%;
+      background: var(--bg-editor);
+      color: var(--text-primary);
+      border: none;
+      padding: 14px;
+      font-family: 'Consolas', 'Fira Code', monospace;
+      font-size: 14px;
+      line-height: 1.55;
+      resize: none;
+      outline: none;
+    }
+
+    /* Turtle Çizim Tuvali */
+    #turtle-wrapper {
+      display: none;
+      background: #ffffff;
+      border-top: 2px solid var(--accent-purple);
+      padding: 8px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+    #turtle-wrapper.active { display: flex; }
+    #turtle-canvas {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      max-width: 100%;
+    }
+
+    /* Canlı Sohbet Tarzı İnteraktif Konsol */
+    .console-section {
+      flex: 0.9;
+      display: flex;
+      flex-direction: column;
+      border-top: 1.5px solid var(--border-line);
+      background: #060913;
+      min-height: 170px;
+    }
+    .console-header {
+      padding: 6px 12px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #94a3b8;
+      background: #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #console-output {
+      flex: 1;
+      padding: 10px 12px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+    .console-chat-bar {
+      display: flex;
+      gap: 6px;
+      padding: 7px 10px;
+      background: #0f172a;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    #console-chat-input {
+      flex: 1;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      border-radius: 5px;
+      padding: 6px 10px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.82rem;
+      outline: none;
+    }
+    #console-chat-input.waiting-input {
+      border-color: #eab308;
+      box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.25);
+    }
+    #console-chat-send {
+      background: var(--accent-purple);
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 6px 12px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Mini Sınavlar */
+    .diff-select-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .diff-card-btn {
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      border: 1.5px solid var(--border-line);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .diff-card-btn.selected { border-color: var(--accent-purple); background: rgba(168, 85, 247, 0.14); }
+    .exam-q-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+    .exam-pill {
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid var(--border-line);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .exam-pill.active { border-color: var(--accent-purple); color: var(--text-primary); }
+    .exam-pill.passed { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #10b981; }
+
+    /* Serbest Kod Modalı */
+    #freecode-modal {
+      display: none;
+      position: fixed;
+      inset: 28px;
+      background: var(--bg-panel);
+      border: 2px solid var(--accent-purple);
+      border-radius: 12px;
+      z-index: 9990;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(124, 58, 237, 0.35);
+      overflow: hidden;
+    }
+    #freecode-modal.open { display: flex; }
+    .modal-body { flex: 1; display: flex; overflow: hidden; }
+    .modal-col { flex: 1; display: flex; flex-direction: column; padding: 14px; gap: 10px; }
+    #free-editor, #free-output {
+      flex: 1;
+      background: var(--bg-editor);
+      color: var(--text-primary);
+      border: 1.5px solid var(--border-line);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: 'Consolas', monospace;
+      font-size: 14px;
+      resize: none;
+      outline: none;
+      white-space: pre-wrap;
+      overflow-y: auto;
+    }
+
+    /* Bildirim Kutusu (Tamamen gizli başlar, çıkıntı yapmaz) */
+    #studio-safe-toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e1b4b;
+      color: #f8fafc;
+      border: 1.5px solid #eab308;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      z-index: 100000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Kilitli Giriş Ekranı -->
+  <div id="python-studio-lock-gate">
+    <h1 class="gate-hero-title">Python Stüdyoya</h1>
+    <p class="gate-hero-sub">Hoşgeldiniz</p>
+    <div class="gate-name-box">
+      <input type="text" id="gate-name-input" class="gate-name-input" placeholder="Adını yaz..." maxlength="40" autocomplete="off" />
+      <button type="button" id="gate-name-btn" class="gate-name-btn">Giriş →</button>
+    </div>
+  </div>
+
+  <!-- Üst Menü -->
+  <header class="topbar">
+    <div class="brand-logo">🐍 python<span>hazırlık</span></div>
+
+    <div class="nav-tabs">
+      <button class="tab-btn" id="mode-lecture" onclick="switchMode('lecture')">📖 Konu Özeti</button>
+      <button class="tab-btn active" id="mode-topics" onclick="switchMode('topics')">Konu Alıştırmaları</button>
+      <button class="tab-btn" id="mode-projects" onclick="switchMode('projects')">Projeler (7)</button>
+      <button class="tab-btn" id="mode-exam" onclick="switchMode('exam')">📝 Mini Sınavlar</button>
+      <button class="freecode-skew-btn" onclick="openFreeModal()"><span>⚡ Serbest Kod</span></button>
+    </div>
+
+    <div class="header-actions">
+      <span id="header-user-badge" class="header-user-badge" title="İsmini değiştirmek için tıkla" style="display:none;"></span>
+      <button class="action-pill-btn save-btn" onclick="saveProgress()" title="Tarayıcıya kaydeder">💾 Kaydet</button>
+      <button class="action-pill-btn" onclick="exportBackupFile()" title="İlerlemeni dosya olarak indirir">📤 Dışa Aktar</button>
+      <button class="action-pill-btn" onclick="document.getElementById('import-file-input').click()" title="Yedek dosyasını yükler">📥 İçe Aktar</button>
+      <input type="file" id="import-file-input" accept=".json" style="display:none;" onchange="importBackupFile(event)" />
+      <button class="action-pill-btn" onclick="resetAllProgress()" title="İlerlemeyi sıfırlar">🗑️ Sıfırla</button>
+      <span id="engine-status">Python Yükleniyor...</span>
+      <button class="theme-toggle" id="theme-btn" onclick="toggleTheme()">☀️ Beyaz-Mor</button>
+    </div>
+  </header>
+
+  <!-- Ana Çalışma Alanı -->
+  <main class="workspace">
+    <aside class="sidebar" id="sidebar-list"></aside>
+    <div class="resizer" id="resizer-1"></div>
+
+    <section class="center-pane" id="center-pane"></section>
+    <div class="resizer" id="resizer-2"></div>
+
+    <section class="right-pane">
+      <div class="editor-toolbar">
+        <div style="display:flex; gap:6px;">
+          <button class="btn-run" onclick="runEditorCode()">▶ Çalıştır</button>
+          <button class="btn-check" onclick="checkCurrentTask()">✓ Kontrol Et</button>
+        </div>
+        <button class="btn-clear" onclick="clearEditorAndConsole()">Temizle</button>
+      </div>
+
+      <textarea id="code-editor" spellcheck="false" placeholder="# Python kodunu buraya yaz..."></textarea>
+
+      <div id="turtle-wrapper">
+        <div style="width:100%; display:flex; justify-content:space-between; font-size:0.74rem; font-weight:800; color:#475569; margin-bottom:4px;">
+          <span>🎨 Turtle Grafik Tuvali</span>
+          <button type="button" onclick="clearTurtleCanvas()" style="border:none; background:none; color:#7c3aed; font-weight:800; cursor:pointer;">Tuvali Temizle</button>
+        </div>
+        <canvas id="turtle-canvas" width="440" height="220"></canvas>
+      </div>
+
+      <div class="console-section">
+        <div class="console-header">
+          <span>CANLI PYTHON KONSOLU (input() ve doğrudan komut destekli)</span>
+          <span id="console-state-tag" style="color:#10b981;">Hazır</span>
+        </div>
+        <div id="console-output"></div>
+        <div class="console-chat-bar">
+          <input type="text" id="console-chat-input" placeholder="input() cevabı veya doğrudan Python komutu yaz..." autocomplete="off" />
+          <button type="button" id="console-chat-send">Gönder ↵</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Serbest Kod Modalı -->
+  <div id="freecode-modal">
+    <div class="editor-toolbar">
+      <strong style="font-size:0.9rem;">⚡ Serbest Kod Stüdyosu</strong>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-run" onclick="runFreeCode()">▶ Çalıştır</button>
+        <button class="btn-clear" onclick="closeFreeModal()">✕ Kapat</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-col">
+        <textarea id="free-editor" spellcheck="false" placeholder="# Özgürce Python veya Turtle kodu yaz..."></textarea>
+      </div>
+      <div class="modal-col">
+        <div id="free-output">Çıktı burada görünecek...</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="studio-safe-toast"></div>
+
+<script>
+/* ============================================================================
+   1. MÜFREDAT VERİLERİ (10 KONU × 6 SORU + 7 PROJE + KONU ÖZETLERİ + NPC)
+   ============================================================================ */
+const curriculum = [
+  {
+    title: "1. Ekrana Yazdırma ve Değişkenler",
+    summary: "print() fonksiyonu ekrana çıktı verir. Değişkenler verileri hafızada tutar: isim = 'Enes', yas = 18.",
+    formula: "print('Metin')\ndegisken = deger\nprint(f'Merhaba {degisken}')",
+    commands: ["print()", "f''", "="],
+    npcScript: "Bak {name}, Python'da ekrana yazı yazdırmak için pirint fonksiyonunu kullanırız. Metinleri mutlaka tırnak içine almalı, sayıları ise doğrudan yazmalısın.",
+    npcCode: "ad = '{name}'\nprint('Hoş geldin', ad)\nprint(f'Başarılar {ad}!')",
+    tasks: [
+      { title: "İlk Merhaba", desc: "Ekrana 'Merhaba Python' yazdır.", starter: "# Ekrana Merhaba Python yazdır\n", expected: "Merhaba Python" },
+      { title: "İsim Değişkeni", desc: "ad değişkenine kendi adını ata ve ekrana yazdır.", starter: "ad = 'Enes'\n", checkFn: out => out.trim().length > 0 },
+      { title: "Sayı Toplamı", desc: "a = 12 ve b = 8 değişkenlerini toplayıp sonucu ekrana yazdır.", starter: "a = 12\nb = 8\n", expected: "20" },
+      { title: "F-String Kullanımı", desc: "sehir = 'Samsun' değişkenini f-string ile 'Şehir: Samsun' şeklinde yazdır.", starter: "sehir = 'Samsun'\n", expected: "Şehir: Samsun" },
+      { title: "Çoklu Yazdırma", desc: "Alt alta 'Python' ve 'Güçlüdür' yazdır.", starter: "", expected: "Python\nGüçlüdür" },
+      { title: "Değer Güncelleme", desc: "puan = 10 tanımla, üzerine 15 ekleyip yeni puanı (25) yazdır.", starter: "puan = 10\n", expected: "25" }
+    ]
+  },
+  {
+    title: "2. Kullanıcıdan Veri Alma (input)",
+    summary: "input() kullanıcıdan metin alır. Matematiksel işlem için int() veya float() ile sayıya çevrilir.",
+    formula: "veri = input('Soru: ')\nsayi = int(input('Sayı: '))",
+    commands: ["input()", "int()", "float()", "str()"],
+    npcScript: "Şimdi dikkat et {name}, input fonksiyonu kullanıcıdan her zaman metin yani sıtır alır. Eğer toplama çıkarma yapacaksan başına int koymayı sakın unutma.",
+    npcCode: "yas = int(input('Yaşın kaç? '))\nprint('Gelecek yıl yaşın:', yas + 1)",
+    tasks: [
+      { title: "Adını Sor", desc: "Kullanıcıdan input() ile adını al ve 'Selam ' + ad şeklinde yazdır.", starter: "ad = input('Adın: ')\n", checkFn: out => out.includes("Selam") },
+      { title: "Sayı İki Katı", desc: "input() ile bir sayı al, int() ile çevirip 2 katını yazdır.", starter: "s = int(input('Sayı: '))\n", checkFn: out => !isNaN(Number(out.trim())) && out.trim() !== "" },
+      { title: "İki Sayıyı Topla", desc: "Kullanıcıdan iki tam sayı alıp toplamını ekrana yazdır.", starter: "", checkFn: out => !isNaN(Number(out.trim())) && out.trim() !== "" },
+      { title: "Ondalıklı Fiyat", desc: "float(input()) ile fiyat al ve %10 fazlasını yazdır.", starter: "", checkFn: out => out.trim().length > 0 },
+      { title: "Doğum Yılı", desc: "Yaşını input() ile al ve 2026 yılından çıkararak doğum yılını yazdır.", starter: "", checkFn: out => out.trim().length === 4 },
+      { title: "Kelime Tekrarı", desc: "Bir kelime al ve 3 ile çarparak yan yana yazdır.", starter: "", checkFn: out => out.trim().length >= 3 }
+    ]
+  },
+  {
+    title: "3. Koşul İfadeleri (if - elif - else)",
+    summary: "Karar yapıları şartlara göre kodun yönünü belirler. Girinti (4 boşluk) zorunludur.",
+    formula: "if kosul:\n    islem1\nelif diger_kosul:\n    islem2\nelse:\n    islem3",
+    commands: ["if", "elif", "else", "==", ">=", "<"],
+    npcScript: "Bak {name}, karar mekanizmalarında if ve elif satırlarının sonuna iki nokta üst üste koyuyoruz ve alt satıra dört boşluk içeriden başlıyoruz.",
+    npcCode: "notum = 85\nif notum >= 50:\n    print('Geçtin')\nelse:\n    print('Kaldın')",
+    tasks: [
+      { title: "Pozitif mi?", desc: "sayi = 7 için sayı 0'dan büyükse 'Pozitif' yazdır.", starter: "sayi = 7\n", expected: "Pozitif" },
+      { title: "Sınav Geçme", desc: "puan = 65 için 50 ve üzeriyse 'Geçti', değilse 'Kaldı' yazdır.", starter: "puan = 65\n", expected: "Geçti" },
+      { title: "Tek mi Çift mi", desc: "n = 14 sayısının 2'ye bölümünden kalan 0 ise 'Çift' yazdır.", starter: "n = 14\n", expected: "Çift" },
+      { title: "Şifre Kontrolü", desc: "sifre = '1234' doğruysa 'Giriş Başarılı' yazdır.", starter: "sifre = '1234'\n", expected: "Giriş Başarılı" },
+      { title: "Sıcaklık Durumu", desc: "sicaklik = 32 için 30'dan büyükse 'Sıcak', değilse 'Normal' yazdır.", starter: "sicaklik = 32\n", expected: "Sıcak" },
+      { title: "Üçlü Karşılaştırma", desc: "x = 0 için Pozitif, Negatif veya 'Sıfır' yazdır.", starter: "x = 0\n", expected: "Sıfır" }
+    ]
+  },
+  {
+    title: "4. For Döngüsü ve range()",
+    summary: "for döngüsü belirli sayıda tekrar yapar. range(başlangıç, bitiş, artış) sayı üretir.",
+    formula: "for i in range(5):\n    print(i)",
+    commands: ["for", "in", "range()"],
+    npcScript: "Burada reync fonksiyonuna dikkat et {name}. Örneğin reync beş yazdığında sıfırdan başlar ve dörde kadar toplam beş adım sayar.",
+    npcCode: "for i in range(1, 6):\n    print('Adım:', i)",
+    tasks: [
+      { title: "1'den 5'e Sayılar", desc: "for ve range() kullanarak 1'den 5'e kadar (5 dahil) alt alta yazdır.", starter: "", expected: "1\n2\n3\n4\n5" },
+      { title: "Çift Sayılar", desc: "0'dan 10'a kadar çift sayıları (0, 2, 4, 6, 8) yazdır.", starter: "", expected: "0\n2\n4\n6\n8" },
+      { title: "Toplam Hesapla", desc: "1'den 10'a kadar sayıların toplamını (55) bulup yazdır.", starter: "toplam = 0\n", expected: "55" },
+      { title: "Kelime Harfleri", desc: "'PY' kelimesinin harflerini alt alta yazdır.", starter: "", expected: "P\nY" },
+      { title: "Geri Sayım", desc: "3, 2, 1 şeklinde geriye doğru alt alta saydır.", starter: "", expected: "3\n2\n1" },
+      { title: "Kareler", desc: "1, 2, 3 sayılarının karelerini (1, 4, 9) alt alta yazdır.", starter: "", expected: "1\n4\n9" }
+    ]
+  },
+  {
+    title: "5. While Döngüsü ve Kontrol (break)",
+    summary: "while koşul doğru olduğu sürece çalışır. break döngüyü anında sonlandırır.",
+    formula: "while kosul:\n    islem\n    if dur:\n        break",
+    commands: ["while", "break", "continue", "True"],
+    npcScript: "Vayl döngüsü koşul doğru olduğu sürece döner {name}. İçeride sayacı artırmayı unutursan sonsuz döngüye girer ama motorumuz seni güvenle korur.",
+    npcCode: "sayac = 1\nwhile sayac <= 3:\n    print(sayac)\n    sayac += 1",
+    tasks: [
+      { title: "While ile 1-3", desc: "while döngüsü ile 1, 2, 3 yazdır.", starter: "i = 1\n", expected: "1\n2\n3" },
+      { title: "Break Kullanımı", desc: "1'den 10'a giderken sayı 4 olunca break ile dur ve önceki sayıları (1, 2, 3) yazdır.", starter: "", expected: "1\n2\n3" },
+      { title: "Continue Atla", desc: "1, 2, 3 döngüsünde 2'yi continue ile atlayıp 1 ve 3 yazdır.", starter: "", expected: "1\n3" },
+      { title: "İkişer Artış", desc: "while ile 2, 4, 6 yazdır.", starter: "x = 2\n", expected: "2\n4\n6" },
+      { title: "While Toplam", desc: "1'den 4'e kadar sayıları while ile toplayıp 10 yazdır.", starter: "", expected: "10" },
+      { title: "Canlı Input Döngüsü", desc: "while True içinde input() ile kelime al, 'çık' yazılınca break ile çık.", starter: "# Konsoldan test edebilirsin\n", checkFn: () => true }
+    ]
+  },
+  {
+    title: "6. Listeler (Lists)",
+    summary: "Listeler birden fazla veriyi sıralı saklar: meyveler = ['Elma', 'Muz']. append() sona eleman ekler.",
+    formula: "liste = [10, 20, 30]\nliste.append(40)\nprint(len(liste))",
+    commands: ["[]", ".append()", "len()", "sum()"],
+    npcScript: "Listelerde indeks numaraları her zaman sıfırdan başlar {name}. Yeni eleman eklemek için nokta epend metodunu kullanıyoruz.",
+    npcCode: "notlar = [80, 90]\nnotlar.append(100)\nprint(notlar[0], len(notlar))",
+    tasks: [
+      { title: "İlk Eleman", desc: "renkler = ['Mor', 'Sarı', 'Siyah'] listesinin ilk elemanını yazdır.", starter: "renkler = ['Mor', 'Sarı', 'Siyah']\n", expected: "Mor" },
+      { title: "Append ile Ekle", desc: "sayilar = [1, 2] listesine 3 ekle ve listeyi yazdır.", starter: "sayilar = [1, 2]\n", expected: "[1, 2, 3]" },
+      { title: "Liste Uzunluğu", desc: "a = [5, 10, 15, 20] listesinin eleman sayısını (4) yazdır.", starter: "a = [5, 10, 15, 20]\n", expected: "4" },
+      { title: "Liste Toplamı", desc: "[10, 20, 30] listesinin toplamını (60) yazdır.", starter: "veri = [10, 20, 30]\n", expected: "60" },
+      { title: "Eleman Değiştir", desc: "x = ['a', 'b'] listesinin ikinci elemanını 'z' yap ve x'i yazdır.", starter: "x = ['a', 'b']\n", expected: "['a', 'z']" },
+      { title: "Döngüyle Liste", desc: "[3, 6] listesinin her elemanını 2 ile çarpıp alt alta yazdır.", starter: "nums = [3, 6]\n", expected: "6\n12" }
+    ]
+  },
+  {
+    title: "7. Demetler ve Sözlükler (Tuple & Dict)",
+    summary: "Tuple () değiştirilemez; Dictionary {} anahtar-değer çiftleri tutar: {'ad': 'Enes'}.",
+    formula: "kisi = {'ad': 'Enes', 'rol': 'Geliştirici'}\nprint(kisi['ad'])",
+    commands: ["{}", "()", ".keys()", ".values()"],
+    npcScript: "Sözlük yapıları süslü parantezle kurulur {name}. Anahtar adını vererek karşısındaki değere ışık hızında ulaşırsın.",
+    npcCode: "profil = {'isim': '{name}', 'seviye': 7}\nprint(profil['isim'])",
+    tasks: [
+      { title: "Sözlükten Okuma", desc: "d = {'dil': 'Python'} sözlüğünden 'Python' değerini yazdır.", starter: "d = {'dil': 'Python'}\n", expected: "Python" },
+      { title: "Yeni Anahtar Ekle", desc: "u = {'a': 1} sözlüğüne 'b': 2 ekle ve u['b'] değerini yazdır.", starter: "u = {'a': 1}\n", expected: "2" },
+      { title: "Tuple Elemanı", desc: "t = (100, 200) demetinin ikinci elemanını yazdır.", starter: "t = (100, 200)\n", expected: "200" },
+      { title: "Değer Güncelle", desc: "stok = {'kalem': 5} değerini 12 yap ve yazdır.", starter: "stok = {'kalem': 5}\n", expected: "12" },
+      { title: "Anahtar Sayısı", desc: "{'x': 1, 'y': 2, 'z': 3} sözlüğünün uzunluğunu yazdır.", starter: "s = {'x': 1, 'y': 2, 'z': 3}\n", expected: "3" },
+      { title: "Değerleri Topla", desc: "{'a': 4, 'b': 6} sözlüğünün values() toplamını (10) yazdır.", starter: "p = {'a': 4, 'b': 6}\n", expected: "10" }
+    ]
+  },
+  {
+    title: "8. Fonksiyonlar (def & return)",
+    summary: "def ile kendi fonksiyonlarımızı yazar, return ile sonucu geri döndürürüz.",
+    formula: "def topla(a, b):\n    return a + b",
+    commands: ["def", "return"],
+    npcScript: "Kendi özel komutlarımızı def ile tanımlarız {name}. Sonucu dışarı aktarmak için ritörn ifadesini kullanıyoruz.",
+    npcCode: "def selamla(isim):\n    return f'Merhaba {isim}'\n\nprint(selamla('{name}'))",
+    tasks: [
+      { title: "Selam Fonksiyonu", desc: "selam() fonksiyonu tanımla, çağrıldığında 'Merhaba' yazdırsın.", starter: "", expected: "Merhaba" },
+      { title: "Kare Al", desc: "kare(x) fonksiyonu x*x döndürsün. kare(5) sonucunu yazdır.", starter: "", expected: "25" },
+      { title: "İki Sayı Çarp", desc: "carp(a, b) fonksiyonu ile carp(4, 6) sonucunu (24) yazdır.", starter: "", expected: "24" },
+      { title: "Varsayılan Değer", desc: "def guc(x=3): return x*2 tanımla ve guc() sonucunu yazdır.", starter: "", expected: "6" },
+      { title: "Fonksiyon İçi Input", desc: "def sor(): return input('Veri: ') tanımla ve yazdır.", starter: "def sor():\n    return input('Veri: ')\nprint(sor())", checkFn: out => out.trim().length > 0 },
+      { title: "Çift Kontrol Fonksiyonu", desc: "cift_mi(8) True döndürsün ve ekrana yazdır.", starter: "", expected: "True" }
+    ]
+  },
+  {
+    title: "9. Hata Yakalama (try - except)",
+    summary: "try-except blokları programın hata verip çökmesini engeller.",
+    formula: "try:\n    x = int('abc')\nexcept ValueError:\n    print('Hatalı giriş')",
+    commands: ["try", "except", "ValueError", "ZeroDivisionError"],
+    npcScript: "Kullanıcı sayı yerine harf girdiğinde programın çökmemesi için try ve except kalkanını kullanırız {name}.",
+    npcCode: "try:\n    print(10 / 0)\nexcept ZeroDivisionError:\n    print('Sıfıra bölünemez!')",
+    tasks: [
+      { title: "Sıfıra Bölme", desc: "10 / 0 işlemini try-except ile yakalayıp 'Hata Yakalandı' yazdır.", starter: "", expected: "Hata Yakalandı" },
+      { title: "Sayı Dönüşüm Hatası", desc: "int('python') dönüşümünü yakalayıp 'Geçersiz Sayı' yazdır.", starter: "", expected: "Geçersiz Sayı" },
+      { title: "Liste İndeks Hatası", desc: "[1, 2][5] erişimini yakalayıp 'İndeks Yok' yazdır.", starter: "", expected: "İndeks Yok" },
+      { title: "Güvenli Bölme", desc: "try içinde 20 / 4 sonucunu (5.0) yazdır.", starter: "", expected: "5.0" },
+      { title: "Genel Except", desc: "Herhangi bir hatayı except: ile yakalayıp 'Sorun Giderildi' yazdır.", starter: "", expected: "Sorun Giderildi" },
+      { title: "Finally Bloğu", desc: "try-except sonrası finally: bloğunda 'Bitti' yazdır.", starter: "", expected: "Bitti" }
+    ]
+  },
+  {
+    title: "10. Grafik ve Çizim (Turtle)",
+    summary: "turtle modülü ile tarayıcı tuvalinde geometrik şekiller, yıldızlar ve renkli desenler çizdirilir.",
+    formula: "import turtle\nt = turtle.Turtle()\nt.color('purple')\nt.forward(100)\nt.right(90)",
+    commands: ["import turtle", "t.forward()", "t.right()", "t.left()", "t.circle()", "t.color()"],
+    npcScript: "İşte en eğlenceli bölüm {name}! Törtıl kütüphanesi ile forvırd ve rayt komutlarını kullanarak ekrana canlı şekiller çizdirebilirsin.",
+    npcCode: "import turtle\nt = turtle.Turtle()\nt.color('#a855f7')\nfor i in range(4):\n    t.forward(80)\n    t.right(90)",
+    tasks: [
+      { title: "Düz Çizgi", desc: "turtle ile 120 birim ileri çizgi çiz.", starter: "import turtle\nt = turtle.Turtle()\n", checkFn: (_, tUsed) => tUsed },
+      { title: "Kare Çizimi", desc: "for döngüsüyle kenarı 80 birim olan bir kare çiz.", starter: "import turtle\nt = turtle.Turtle()\n", checkFn: (_, tUsed) => tUsed },
+      { title: "Üçgen Çizimi", desc: "3 kenarlı, 120 derece dönüşlü bir eşkenar üçgen çiz.", starter: "import turtle\nt = turtle.Turtle()\n", checkFn: (_, tUsed) => tUsed },
+      { title: "Mor Daire", desc: "t.color('#9333ea') ve t.circle(45) ile mor bir daire çiz.", starter: "import turtle\nt = turtle.Turtle()\n", checkFn: (_, tUsed) => tUsed },
+      { title: "Altın Yıldız", desc: "5 köşeli (144 derece dönüşlü) altın sarısı yıldız çiz.", starter: "import turtle\nt = turtle.Turtle()\nt.color('#eab308')\n", checkFn: (_, tUsed) => tUsed },
+      { title: "Spiral Desen", desc: "Döngü içinde artan uzunluklarla kendi spiral desenini çiz.", starter: "import turtle\nt = turtle.Turtle()\n", checkFn: (_, tUsed) => tUsed }
+    ]
+  }
+];
+
+const projects = [
+  { title: "Proje 1: Akıllı Hesap Makinesi", desc: "Kullanıcıdan iki sayı ve işlem (+, -, *, /) alıp sonucu hesaplayan program.", starter: "a = float(input('1. Sayı: '))\nb = float(input('2. Sayı: '))\nprint('Toplam:', a + b)" },
+  { title: "Proje 2: Not Ortalaması & Harf Sistemi", desc: "Vize ve final notunu alıp ortalamayı ve geçme durumunu yazdır.", starter: "vize = 70\nfinal = 85\nort = vize * 0.4 + final * 0.6\nprint('Ortalama:', ort)" },
+  { title: "Proje 3: Sayı Tahmin Oyunu", desc: "while döngüsü ile gizli sayıyı bulana kadar ipucu veren oyun.", starter: "gizli = 7\ntahmin = int(input('Tahminin: '))\nprint('Tebrikler!' if tahmin == gizli else 'Tekrar dene')" },
+  { title: "Proje 4: Alışveriş Sepeti", desc: "Listeye ürün ekleyip toplam tutarı hesaplayan uygulama.", starter: "sepet = [45, 120, 35]\nprint('Toplam Tutar:', sum(sepet), 'TL')" },
+  { title: "Proje 5: Şifre Güvenlik Denetleyici", desc: "Girilen şifrenin en az 8 karakter olup olmadığını kontrol eden araç.", starter: "sifre = input('Şifre belirle: ')\nprint('Güçlü' if len(sifre) >= 8 else 'Zayıf')" },
+  { title: "Proje 6: Öğrenci Rehber Sözlüğü", desc: "Sözlük yapısıyla öğrenci numarasına göre bilgi getiren sistem.", starter: "rehber = {'101': 'Enes Altın'}\nprint(rehber['101'])" },
+  { title: "Proje 7: Turtle Geometrik Mandala", desc: "Döngülerle iç içe dönen renkli karelerden oluşan sanat eseri.", starter: "import turtle\nt = turtle.Turtle()\nt.color('#a855f7')\nfor _ in range(12):\n    for _ in range(4):\n        t.forward(60)\n        t.right(90)\n    t.right(30)" }
+];
+
+/* ============================================================================
+   2. UYGULAMA DURUMU & GÜVENLİ KAYIT / YEDEK DOĞRULAMA SİSTEMİ
+   ============================================================================ */
+const STORAGE_PROGRESS_KEY = "pythonhazirlik_progress_v3";
+const STORAGE_NAME_KEY = "pythonhazirlik_user_name";
+
+let appState = {
+  mode: "topics",
+  topicIndex: 0,
+  taskIndex: 0,
+  projectIndex: 0,
+  completed: {},
+  savedCodes: {},
+  lectureSubView: "choice",
+  npcTopicIndex: 0,
+  npcShowCaption: true,
+  examModule: 0,
+  examDiff: "kolay",
+  examActive: false,
+  examQIndex: 0,
+  examScores: {},
+  examSecondsLeft: 900
+};
+
+let examTimerHandle = null;
+let pyodideInstance = null;
+let pendingInputResolver = null;
+
+function showToast(msg, isError = false) {
+  const el = document.getElementById("studio-safe-toast");
+  if (!el) return;
+  el.textContent = String(msg || "");
+  el.style.borderColor = isError ? "#f43f5e" : "#eab308";
+  el.style.display = "block";
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => { el.style.display = "none"; }, 4000);
+}
+
+function sanitizeUserName(raw) {
+  return String(raw || "").replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 40);
+}
+
+function clampIdx(val, max) {
+  const n = Number(val);
+  if (!Number.isInteger(n) || n < 0) return 0;
+  return max > 0 && n >= max ? max - 1 : n;
+}
+
+function validateBackupSchema(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error("Geçersiz JSON formatı.");
+  }
+  const tIdx = clampIdx(raw.topicIndex ?? 0, curriculum.length);
+  const kIdx = clampIdx(raw.taskIndex ?? 0, curriculum[tIdx].tasks.length);
+  const safeCodes = {};
+  if (raw.savedCodes && typeof raw.savedCodes === "object" && !Array.isArray(raw.savedCodes)) {
+    for (const [k, v] of Object.entries(raw.savedCodes)) {
+      if (typeof k === "string" && typeof v === "string" && v.length <= 50000) {
+        safeCodes[k] = v;
+      }
+    }
+  }
+  const safeCompleted = {};
+  if (raw.completed && typeof raw.completed === "object" && !Array.isArray(raw.completed)) {
+    for (const [k, v] of Object.entries(raw.completed)) {
+      if (typeof k === "string" && v === true) safeCompleted[k] = true;
+    }
+  }
+  return { topicIndex: tIdx, taskIndex: kIdx, savedCodes: safeCodes, completed: safeCompleted };
+}
+
+function loadSavedState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_PROGRESS_KEY);
+    if (!raw) return;
+    const clean = validateBackupSchema(JSON.parse(raw));
+    appState.topicIndex = clean.topicIndex;
+    appState.taskIndex = clean.taskIndex;
+    appState.savedCodes = clean.savedCodes;
+    appState.completed = clean.completed;
+  } catch (_) {}
+}
+
+function saveProgress() {
+  appState.topicIndex = clampIdx(appState.topicIndex, curriculum.length);
+  appState.taskIndex = clampIdx(appState.taskIndex, curriculum[appState.topicIndex].tasks.length);
+  try {
+    localStorage.setItem(STORAGE_PROGRESS_KEY, JSON.stringify({
+      topicIndex: appState.topicIndex,
+      taskIndex: appState.taskIndex,
+      savedCodes: appState.savedCodes,
+      completed: appState.completed
+    }));
+    showToast("✓ İlerlemen tarayıcıya güvenle kaydedildi.");
+  } catch (err) {
+    showToast("⚠️ Tarayıcı hafızası doldu! Lütfen dışa aktararak yedek al.", true);
+  }
+}
+
+function exportBackupFile() {
+  const payload = JSON.stringify({
+    topicIndex: appState.topicIndex,
+    taskIndex: appState.taskIndex,
+    savedCodes: appState.savedCodes,
+    completed: appState.completed,
+    exportedAt: new Date().toISOString()
+  }, null, 2);
+  const blob = new Blob([payload], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "pythonhazirlik-yedek.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("📤 Yedek dosyası indirildi.");
+}
+
+function importBackupFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const clean = validateBackupSchema(JSON.parse(String(reader.result || "")));
+      appState.topicIndex = clean.topicIndex;
+      appState.taskIndex = clean.taskIndex;
+      appState.savedCodes = clean.savedCodes;
+      appState.completed = clean.completed;
+      saveProgress();
+      renderAll();
+      showToast("📥 Yedek dosyası doğrulandı ve yüklendi!");
+    } catch (err) {
+      showToast("⚠️ Geçersiz veya bozuk yedek dosyası!", true);
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = "";
+}
+
+function resetAllProgress() {
+  if (!confirm("Tüm ilerlemeni ve kayıtlı kodlarını sıfırlamak istediğine emin misin?")) return;
+  appState.topicIndex = 0;
+  appState.taskIndex = 0;
+  appState.completed = {};
+  appState.savedCodes = {};
+  localStorage.removeItem(STORAGE_PROGRESS_KEY);
+  renderAll();
+  showToast("🗑️ Tüm ilerleme sıfırlandı.");
+}
+
+/* ============================================================================
+   3. KİLİTLİ GİRİŞ EKRANI & XSS KORUMALI İSİM ROZETİ
+   ============================================================================ */
+function updateHeaderBadge(name) {
+  const clean = sanitizeUserName(name);
+  const badge = document.getElementById("header-user-badge");
+  if (!badge || !clean) return;
+  badge.style.display = "inline-flex";
+  badge.replaceChildren();
+  const icon = document.createElement("span");
+  icon.style.color = "#eab308";
+  icon.textContent = "◆ ";
+  badge.appendChild(icon);
+  badge.appendChild(document.createTextNode(clean));
+  badge.onclick = () => {
+    const next = sanitizeUserName(prompt("Stüdyoda görünecek adını gir:", clean));
+    if (next) {
+      localStorage.setItem(STORAGE_NAME_KEY, next);
+      updateHeaderBadge(next);
+      if (appState.mode === "lecture" && appState.lectureSubView === "npc") renderCenterPane();
+    }
+  };
+}
+
+function initGate() {
+  const gate = document.getElementById("python-studio-lock-gate");
+  const inp = document.getElementById("gate-name-input");
+  const btn = document.getElementById("gate-name-btn");
+  const saved = sanitizeUserName(localStorage.getItem(STORAGE_NAME_KEY));
+
+  if (saved) {
+    inp.value = saved;
+    updateHeaderBadge(saved);
+  }
+  setTimeout(() => inp.focus(), 180);
+
+  function unlock() {
+    const val = sanitizeUserName(inp.value);
+    if (!val) {
+      inp.style.borderColor = "#f43f5e";
+      inp.focus();
+      return;
+    }
+    try { localStorage.setItem(STORAGE_NAME_KEY, val); } catch (_) {}
+    updateHeaderBadge(val);
+    gate.classList.add("gate-unlocked");
+    setTimeout(() => gate.remove(), 750);
+  }
+
+  btn.addEventListener("click", unlock);
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); unlock(); }
+  });
+}
+
+/* ============================================================================
+   4. KESİKSİZ DOĞAL TÜRKÇE AI SES & TELAFFUZ MOTORU (ESKİ NPC PANELİ İÇİN)
+   ============================================================================ */
+let selectedTrVoice = null;
+function loadBestTurkishVoice() {
+  if (!("speechSynthesis" in window)) return;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const tr = voices.filter(v => (v.lang || "").toLowerCase().includes("tr"));
+  if (tr.length) {
+    selectedTrVoice = tr.find(v => /google|natural|neural|emel|yelda/i.test(v.name)) || tr[0];
+  }
+}
+if ("speechSynthesis" in window) {
+  loadBestTurkishVoice();
+  window.speechSynthesis.onvoiceschanged = loadBestTurkishVoice;
+}
+
+function normalizeTurkishTechSpeech(text) {
+  return String(text || "")
+    .replace(/print\s*\(\s*\)/gi, "pirint fonksiyonu")
+    .replace(/\bprint\b/gi, "pirint")
+    .replace(/input\s*\(\s*\)/gi, "input fonksiyonu")
+    .replace(/range\s*\(\s*\)/gi, "reync fonksiyonu")
+    .replace(/\brange\b/gi, "reync")
+    .replace(/\bwhile\b/gi, "vayl")
+    .replace(/\belif\b/gi, "elif")
+    .replace(/\belse\b/gi, "els")
+    .replace(/\breturn\b/gi, "ritörn")
+    .replace(/\bbreak\b/gi, "bireyk")
+    .replace(/\bfloat\b/gi, "fıloat")
+    .replace(/\bstr\b/gi, "sıtır")
+    .replace(/\bturtle\b/gi, "törtıl")
+    .replace(/\bforward\b/gi, "forvırd")
+    .replace(/\bright\b/gi, "rayt")
+    .replace(/\bPython\b/gi, "Paytın")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+let speechKeepAlive = null;
+function speakNpcLine(rawText) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  clearInterval(speechKeepAlive);
+  loadBestTurkishVoice();
+
+  const utter = new SpeechSynthesisUtterance(normalizeTurkishTechSpeech(rawText));
+  utter.lang = "tr-TR";
+  if (selectedTrVoice) utter.voice = selectedTrVoice;
+  utter.rate = 0.98;
+  utter.pitch = 1.02;
+
+  const avatar = document.getElementById("npc-avatar-circle");
+  utter.onstart = () => {
+    if (avatar) avatar.classList.add("speaking");
+    speechKeepAlive = setInterval(() => {
+      if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+        window.speechSynthesis.pause();
+        window.speechSynthesis.resume();
+      } else {
+        clearInterval(speechKeepAlive);
+      }
+    }, 9000);
+  };
+  utter.onend = utter.onerror = () => {
+    clearInterval(speechKeepAlive);
+    if (avatar) avatar.classList.remove("speaking");
+  };
+  window.speechSynthesis.speak(utter);
+}
+
+/* ============================================================================
+   5. PYODIDE MOTORU: AST INPUT() (ASYNC DEF DAHİL) + SONSUZ DÖNGÜ + TURTLE
+   ============================================================================ */
+function appendConsole(text, color = "#e2e8f0") {
+  const out = document.getElementById("console-output");
+  const span = document.createElement("span");
+  span.style.color = color;
+  span.textContent = text;
+  out.appendChild(span);
+  out.scrollTop = out.scrollHeight;
+}
+
+window._js_interactive_input = function (promptMsg) {
+  return new Promise(resolve => {
+    const label = String(promptMsg || "");
+    if (label) appendConsole(label, "#eab308");
+    const inp = document.getElementById("console-chat-input");
+    const tag = document.getElementById("console-state-tag");
+    inp.classList.add("waiting-input");
+    inp.placeholder = label || "Cevabını yaz ve Enter'a bas...";
+    tag.textContent = "Giriş Bekleniyor...";
+    tag.style.color = "#eab308";
+    inp.focus();
+
+    pendingInputResolver = val => {
+      pendingInputResolver = null;
+      inp.classList.remove("waiting-input");
+      inp.placeholder = "input() cevabı veya doğrudan Python komutu yaz...";
+      tag.textContent = "Hazır";
+      tag.style.color = "#10b981";
+      appendConsole(val + "\n", "#38bdf8");
+      resolve(val);
+    };
+  });
+};
+
+// Turtle HTML5 Canvas Köprüsü
+let turtleUsedInRun = false;
+window._turtle_bridge = {
+  reset() {
+    turtleUsedInRun = true;
+    const wrap = document.getElementById("turtle-wrapper");
+    wrap.classList.add("active");
+    const c = document.getElementById("turtle-canvas");
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, c.width, c.height);
+    this.x = c.width / 2;
+    this.y = c.height / 2;
+    this.angle = 0;
+    this.pen = true;
+    this.color = "#0f172a";
+    this.width = 2;
+  },
+  line(x1, y1, x2, y2, color, width) {
+    turtleUsedInRun = true;
+    document.getElementById("turtle-wrapper").classList.add("active");
+    const ctx = document.getElementById("turtle-canvas").getContext("2d");
+    ctx.beginPath();
+    ctx.strokeStyle = color || "#0f172a";
+    ctx.lineWidth = width || 2;
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  },
+  circle(cx, cy, r, color, width) {
+    turtleUsedInRun = true;
+    document.getElementById("turtle-wrapper").classList.add("active");
+    const ctx = document.getElementById("turtle-canvas").getContext("2d");
+    ctx.beginPath();
+    ctx.strokeStyle = color || "#0f172a";
+    ctx.lineWidth = width || 2;
+    ctx.arc(cx, cy, Math.abs(r), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+};
+
+function clearTurtleCanvas() {
+  window._turtle_bridge.reset();
+}
+
+async function initPythonEngine() {
+  const statusEl = document.getElementById("engine-status");
+  try {
+    pyodideInstance = await loadPyodide();
+    window.pyodide = pyodideInstance;
+
+    await pyodideInstance.runPythonAsync(`
+import ast, sys, time, math, types, js
+
+class _InfiniteLoopGuard(Exception):
+    pass
+
+def _start_loop_guard(max_steps=180000, max_sec=3.0):
+    steps = 0
+    t0 = time.monotonic()
+    def _trace(frame, event, arg):
+        nonlocal steps
+        if event == 'line':
+            steps += 1
+            if steps > max_steps or (time.monotonic() - t0) > max_sec:
+                sys.settrace(None)
+                raise _InfiniteLoopGuard("Sonsuz döngü koruması: Kod çok uzun sürdüğü için durduruldu.")
+        return _trace
+    sys.settrace(_trace)
+
+def _stop_loop_guard():
+    sys.settrace(None)
+
+class _AsyncInputTransformer(ast.NodeTransformer):
+    def __init__(self):
+        self.async_fns = set()
+
+    def _has_input(self, node):
+        for n in ast.walk(node):
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == 'input':
+                return True
+        return False
+
+    def visit_FunctionDef(self, node):
+        has_in = self._has_input(node)
+        if has_in:
+            self.async_fns.add(node.name)
+        self.generic_visit(node)
+        if has_in:
+            fn = ast.AsyncFunctionDef(
+                name=node.name, args=node.args, body=node.body,
+                decorator_list=node.decorator_list, returns=node.returns,
+                type_comment=getattr(node, 'type_comment', None)
+            )
+            return ast.copy_location(fn, node)
+        return node
+
+    def visit_Call(self, node):
+        self.generic_visit(node)
+        if isinstance(node.func, ast.Name):
+            if node.func.id == 'input':
+                return ast.copy_location(
+                    ast.Await(value=ast.Call(
+                        func=ast.Name(id='_js_interactive_input', ctx=ast.Load()),
+                        args=node.args, keywords=node.keywords
+                    )), node
+                )
+            elif node.func.id in self.async_fns:
+                return ast.copy_location(ast.Await(value=node), node)
+        return node
+
+def _compile_safe_python(src):
+    try:
+        tree = ast.parse(src, mode='exec')
+        tr = _AsyncInputTransformer()
+        tree = tr.visit(tree)
+        if tr.async_fns:
+            tree = tr.visit(tree)
+        ast.fix_missing_locations(tree)
+        return ast.unparse(tree)
+    except SyntaxError:
+        return src
+
+# Yerleşik sanal Turtle modülü
+_turtle_mod = types.ModuleType("turtle")
+class _WebTurtle:
+    def __init__(self):
+        js.window._turtle_bridge.reset()
+        self.x, self.y, self.angle = 220.0, 110.0, 0.0
+        self.pen = True
+        self._color = "#0f172a"
+        self._width = 2
+    def forward(self, d):
+        rad = math.radians(self.angle)
+        nx = self.x + d * math.cos(rad)
+        ny = self.y + d * math.sin(rad)
+        if self.pen:
+            js.window._turtle_bridge.line(self.x, self.y, nx, ny, self._color, self._width)
+        self.x, self.y = nx, ny
+    fd = forward
+    def backward(self, d): self.forward(-d)
+    bk = backward
+    def right(self, a): self.angle = (self.angle + a) % 360
+    rt = right
+    def left(self, a): self.angle = (self.angle - a) % 360
+    lt = left
+    def penup(self): self.pen = False
+    pu = penup
+    def pendown(self): self.pen = True
+    pd = pendown
+    def color(self, c): self._color = str(c)
+    def pensize(self, w): self._width = int(w)
+    def goto(self, x, y):
+        nx, ny = 220.0 + x, 110.0 - y
+        if self.pen:
+            js.window._turtle_bridge.line(self.x, self.y, nx, ny, self._color, self._width)
+        self.x, self.y = nx, ny
+    def circle(self, r):
+        js.window._turtle_bridge.circle(self.x, self.y - r, r, self._color, self._width)
+def _done(): pass
+_turtle_mod.Turtle = _WebTurtle
+_turtle_mod.done = _done
+sys.modules["turtle"] = _turtle_mod
+`);
+
+    statusEl.textContent = "● Python Hazır";
+    statusEl.classList.add("ready");
+  } catch (err) {
+    statusEl.textContent = "Motor Hatası";
+  }
+}
+
+async function executePythonCode(rawCode, targetOutputFn) {
+  if (!pyodideInstance) {
+    showToast("Python motoru henüz yükleniyor, birkaç saniye bekle...", true);
+    return { output: "", turtleUsed: false, error: "Not ready" };
+  }
+  turtleUsedInRun = false;
+  let captured = "";
+
+  pyodideInstance.setStdout({
+    batched: str => {
+      captured += str + "\n";
+      if (targetOutputFn) targetOutputFn(str + "\n", "#e2e8f0");
+    }
+  });
+  pyodideInstance.setStderr({
+    batched: str => {
+      captured += str + "\n";
+      if (targetOutputFn) targetOutputFn(str + "\n", "#f43f5e");
+    }
+  });
+
+  try {
+    pyodideInstance.globals.set("_user_raw_src", String(rawCode || ""));
+    const transformed = pyodideInstance.runPython("_compile_safe_python(_user_raw_src)");
+    pyodideInstance.runPython("_start_loop_guard()");
+    await pyodideInstance.runPythonAsync(transformed);
+    return { output: captured, turtleUsed: turtleUsedInRun, error: null };
+  } catch (err) {
+    const msg = String(err.message || err);
+    if (targetOutputFn) targetOutputFn(msg + "\n", "#f43f5e");
+    return { output: captured, turtleUsed: turtleUsedInRun, error: msg };
+  } finally {
+    try { pyodideInstance.runPython("_stop_loop_guard()"); } catch (_) {}
+  }
+}
+
+/* ============================================================================
+   6. ARAYÜZ RENDER & MOD YÖNETİMİ
+   ============================================================================ */
+function switchMode(newMode) {
+  appState.mode = newMode;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  const btn = document.getElementById("mode-" + newMode);
+  if (btn) btn.classList.add("active");
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  renderAll();
+}
+
+function getCurrentTaskKey() {
+  return `${appState.mode}_${appState.topicIndex}_${appState.taskIndex}_${appState.projectIndex}`;
+}
+
+function renderSidebar() {
+  const sb = document.getElementById("sidebar-list");
+  sb.replaceChildren();
+
+  if (appState.mode === "projects") {
+    projects.forEach((p, idx) => {
+      const div = document.createElement("div");
+      div.className = "task-item" + (appState.projectIndex === idx ? " active" : "");
+      div.textContent = p.title;
+      div.onclick = () => {
+        appState.projectIndex = idx;
+        renderAll();
+      };
+      sb.appendChild(div);
+    });
+    return;
+  }
+
+  curriculum.forEach((topic, tIdx) => {
+    const folder = document.createElement("div");
+    folder.className = "topic-folder" + (tIdx === appState.topicIndex ? " open" : "");
+
+    const header = document.createElement("div");
+    header.className = "topic-header";
+    header.textContent = topic.title;
+    header.onclick = () => {
+      appState.topicIndex = tIdx;
+      appState.taskIndex = 0;
+      if (appState.mode === "lecture") appState.npcTopicIndex = tIdx;
+      renderAll();
+    };
+
+    const list = document.createElement("div");
+    list.className = "task-list";
+
+    topic.tasks.forEach((tsk, kIdx) => {
+      const key = `topics_${tIdx}_${kIdx}_0`;
+      const item = document.createElement("div");
+      item.className = "task-item" +
+        (tIdx === appState.topicIndex && kIdx === appState.taskIndex ? " active" : "") +
+        (appState.completed[key] ? " done" : "");
+      item.textContent = `${kIdx + 1}. ${tsk.title}`;
+      item.onclick = () => {
+        appState.mode = "topics";
+        appState.topicIndex = tIdx;
+        appState.taskIndex = kIdx;
+        renderAll();
+      };
+      list.appendChild(item);
+    });
+
+    folder.appendChild(header);
+    folder.appendChild(list);
+    sb.appendChild(folder);
+  });
+}
+
+function renderCenterPane() {
+  const pane = document.getElementById("center-pane");
+  const userName = sanitizeUserName(localStorage.getItem(STORAGE_NAME_KEY)) || "Geliştirici";
+
+  if (appState.mode === "lecture") {
+    const t = curriculum[appState.npcTopicIndex] || curriculum[0];
+    const personalizedLine = t.npcScript.replace(/\{name\}/g, userName);
+    const personalizedCode = t.npcCode.replace(/\{name\}/g, userName);
+
+    pane.innerHTML = `
+      <div class="lecture-choice-grid">
+        <div class="lecture-choice-card ${appState.lectureSubView === 'classic' ? 'active' : ''}" onclick="appState.lectureSubView='classic'; renderCenterPane();">
+          <div class="task-badge">SEÇENEK 1</div>
+          <h3 style="font-size:0.98rem; margin-bottom:6px;">📖 Klasik Konu Özeti</h3>
+          <p style="font-size:0.8rem; color:var(--text-secondary);">Tüm Python konularının yazılı özeti, sözdizimi ve örnek formülleri.</p>
+        </div>
+        <div class="lecture-choice-card ${appState.lectureSubView === 'npc' ? 'active' : ''}" onclick="appState.lectureSubView='npc'; renderCenterPane();">
+          <div class="task-badge">SEÇENEK 2</div>
+          <h3 style="font-size:0.98rem; margin-bottom:6px;">🎬 NPC Videolu Konu Anlatımı</h3>
+          <p style="font-size:0.8rem; color:var(--text-secondary);">Kaptan Py senin ismine özel anlatımla konuyu tahtada gösterir.</p>
+        </div>
+      </div>
+    `;
+
+    if (appState.lectureSubView === "npc") {
+      const stage = document.createElement("div");
+      stage.className = "npc-video-stage";
+      stage.innerHTML = `
+        <div class="npc-top-bar">
+          <strong style="font-size:0.9rem; color:#eab308;">🎬 ${t.title}</strong>
+          <button type="button" class="npc-caption-toggle" onclick="appState.npcShowCaption=!appState.npcShowCaption; renderCenterPane();">
+            💬 ${appState.npcShowCaption ? "Altyazıyı Gizle" : "Altyazı / Metin"}
+          </button>
+        </div>
+        <div class="npc-avatar-row">
+          <div id="npc-avatar-circle" class="npc-avatar">🤖</div>
+          <div>
+            <div style="font-weight:800; font-size:0.92rem;">Kaptan Py (Yapay Zeka Eğitmen)</div>
+            <div style="font-size:0.76rem; color:#cbd5e1;">${userName} için özel ders anlatımı</div>
+          </div>
+        </div>
+        <div class="npc-board-code">${personalizedCode}</div>
+        ${appState.npcShowCaption ? `<div class="npc-transcript-box" id="npc-transcript-text"></div>` : ""}
+        <div class="npc-controls">
+          <button type="button" class="btn-run" id="npc-play-btn">▶ Sesli Anlatımı Başlat</button>
+          <button type="button" class="btn-check" id="npc-load-btn">Kodu Editöre Aktar →</button>
+        </div>
+      `;
+      pane.appendChild(stage);
+      if (appState.npcShowCaption) {
+        document.getElementById("npc-transcript-text").textContent = personalizedLine;
+      }
+      document.getElementById("npc-play-btn").onclick = () => speakNpcLine(personalizedLine);
+      document.getElementById("npc-load-btn").onclick = () => {
+        document.getElementById("code-editor").value = personalizedCode;
+        showToast("Kod editöre aktarıldı!");
+      };
+    } else {
+      curriculum.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "task-card";
+        card.innerHTML = `
+          <h3 class="task-title">${item.title}</h3>
+          <p class="task-desc" style="margin-bottom:8px;">${item.summary}</p>
+          <pre class="formula-box open">${item.formula}</pre>
+        `;
+        pane.appendChild(card);
+      });
+    }
+    return;
+  }
+
+  if (appState.mode === "exam") {
+    const mod = curriculum[appState.examModule];
+    const q = mod.tasks[appState.examQIndex];
+    const mins = String(Math.floor(appState.examSecondsLeft / 60)).padStart(2, "0");
+    const secs = String(appState.examSecondsLeft % 60).padStart(2, "0");
+
+    pane.innerHTML = `
+      <div class="task-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="task-badge">📝 MİNİ SINAV MODÜLÜ (15 DAKİKA)</span>
+          <strong style="color:var(--accent-gold); font-family:Consolas, monospace;">⏱ ${mins}:${secs}</strong>
+        </div>
+        <div style="margin:8px 0;">
+          <label style="font-size:0.75rem; font-weight:800; color:var(--accent-purple);">1. Modül Seç:</label>
+          <select id="exam-mod-sel" style="width:100%; margin-top:4px; padding:8px; border-radius:6px; background:var(--bg-panel); color:var(--text-primary); border:1px solid var(--border-line);">
+            ${curriculum.map((c, i) => `<option value="${i}" ${i === appState.examModule ? "selected" : ""}>${c.title}</option>`).join("")}
+          </select>
+        </div>
+        <div class="diff-select-grid">
+          <button type="button" class="diff-card-btn ${appState.examDiff === 'kolay' ? 'selected' : ''}" onclick="appState.examDiff='kolay'; renderCenterPane();">🟢 Kolay</button>
+          <button type="button" class="diff-card-btn ${appState.examDiff === 'orta' ? 'selected' : ''}" onclick="appState.examDiff='orta'; renderCenterPane();">🟡 Orta</button>
+          <button type="button" class="diff-card-btn ${appState.examDiff === 'zor' ? 'selected' : ''}" onclick="appState.examDiff='zor'; renderCenterPane();">🔴 Zor</button>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button type="button" class="btn-run" onclick="startMiniExam()">▶ Sınavı Başlat / Yenile</button>
+          <button type="button" class="btn-clear" onclick="finishMiniExam()">⏹ Erken Bitir</button>
+        </div>
+      </div>
+      <div class="task-card">
+        <div class="exam-q-pills">
+          ${mod.tasks.map((_, i) => `<button type="button" class="exam-pill ${i === appState.examQIndex ? 'active' : ''} ${appState.examScores[i] ? 'passed' : ''}" onclick="appState.examQIndex=${i}; renderAll();">Soru ${i + 1}</button>`).join("")}
+        </div>
+        <h3 class="task-title">Soru ${appState.examQIndex + 1}: ${q.title} (${appState.examDiff.toUpperCase()})</h3>
+        <p class="task-desc">${q.desc} ${appState.examDiff === 'zor' ? '(Değişken isimlerini temiz ve eksiksiz kullan.)' : ''}</p>
+      </div>
+    `;
+    document.getElementById("exam-mod-sel").onchange = e => {
+      appState.examModule = Number(e.target.value);
+      appState.examQIndex = 0;
+      renderAll();
+    };
+    return;
+  }
+
+  if (appState.mode === "projects") {
+    const p = projects[appState.projectIndex] || projects[0];
+    pane.innerHTML = `
+      <div class="task-card">
+        <span class="task-badge">TAM KAPSAMLI PROJE</span>
+        <h2 class="task-title">${p.title}</h2>
+        <p class="task-desc">${p.desc}</p>
+      </div>
+    `;
+    return;
+  }
+
+  const topic = curriculum[appState.topicIndex];
+  const task = topic.tasks[appState.taskIndex];
+  pane.innerHTML = `
+    <div class="task-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="task-badge">${topic.title} — SORU ${appState.taskIndex + 1}/6</span>
+        <button type="button" class="formula-drawer-btn" title="Formül Çekmecesi" onclick="document.getElementById('formula-drawer-box').classList.toggle('open')">ƒ</button>
+      </div>
+      <h2 class="task-title">${task.title}</h2>
+      <p class="task-desc">${task.desc}</p>
+      <div id="formula-drawer-box" class="formula-box">${topic.formula}</div>
+    </div>
+    <div class="command-bank">
+      <div class="command-bank-title"><span>⚡ SARI KOMUT DEPOSU (Tıkla ve Editöre Ekle)</span></div>
+      <div class="cmd-chips">
+        ${topic.commands.map(c => `<button type="button" class="cmd-chip" onclick="insertCommandToEditor('${c.replace(/'/g, "\\'")}')">${c}</button>`).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function loadEditorCode() {
+  const editor = document.getElementById("code-editor");
+  const key = getCurrentTaskKey();
+  if (appState.savedCodes[key] !== undefined) {
+    editor.value = appState.savedCodes[key];
+    return;
+  }
+  if (appState.mode === "projects") {
+    editor.value = projects[appState.projectIndex].starter;
+  } else if (appState.mode === "exam") {
+    editor.value = curriculum[appState.examModule].tasks[appState.examQIndex].starter;
+  } else {
+    editor.value = curriculum[appState.topicIndex].tasks[appState.taskIndex].starter;
+  }
+}
+
+function renderAll() {
+  renderSidebar();
+  renderCenterPane();
+  loadEditorCode();
+}
+
+function insertCommandToEditor(cmd) {
+  const ed = document.getElementById("code-editor");
+  const pos = ed.selectionStart || ed.value.length;
+  ed.value = ed.value.slice(0, pos) + cmd + ed.value.slice(pos);
+  ed.focus();
+}
+
+/* ============================================================================
+   7. ÇALIŞTIRMA, KONTROL ETME, CANLI KONSOL VE MİNİ SINAV MANTIĞI
+   ============================================================================ */
+document.getElementById("code-editor").addEventListener("input", e => {
+  appState.savedCodes[getCurrentTaskKey()] = e.target.value;
+});
+
+function clearEditorAndConsole() {
+  document.getElementById("console-output").textContent = "";
+}
+
+async function runEditorCode() {
+  clearEditorAndConsole();
+  const code = document.getElementById("code-editor").value;
+  appState.savedCodes[getCurrentTaskKey()] = code;
+  await executePythonCode(code, appendConsole);
+}
+
+async function checkCurrentTask() {
+  clearEditorAndConsole();
+  const code = document.getElementById("code-editor").value;
+  appState.savedCodes[getCurrentTaskKey()] = code;
+  const res = await executePythonCode(code, appendConsole);
+  if (res.error) return;
+
+  const topic = appState.mode === "exam" ? curriculum[appState.examModule] : curriculum[appState.topicIndex];
+  const task = appState.mode === "exam" ? topic.tasks[appState.examQIndex] : topic.tasks[appState.taskIndex];
+
+  let passed = false;
+  if (task.expected !== undefined) {
+    passed = res.output.trim().replace(/\r\n/g, "\n") === task.expected.trim();
+  } else if (typeof task.checkFn === "function") {
+    passed = Boolean(task.checkFn(res.output, res.turtleUsed));
+  }
+
+  if (passed) {
+    appendConsole("\n✅ Tebrikler! Görev başarıyla tamamlandı.\n", "#10b981");
+    if (appState.mode === "exam") {
+      appState.examScores[appState.examQIndex] = true;
+      renderCenterPane();
+    } else {
+      appState.completed[getCurrentTaskKey()] = true;
+      saveProgress();
+      renderSidebar();
+    }
+  } else {
+    appendConsole("\n❌ Çıktı beklenenle tam eşleşmedi, tekrar deneyebilirsin.\n", "#eab308");
+  }
+}
+
+// Canlı Sohbet Konsolu Gönderimi (hem input() cevabı hem serbest Python komutu)
+async function handleConsoleChatSubmit() {
+  const inp = document.getElementById("console-chat-input");
+  const val = inp.value;
+  inp.value = "";
+
+  if (pendingInputResolver) {
+    pendingInputResolver(val);
+    return;
+  }
+  if (!val.trim()) return;
+  appendConsole(">>> " + val + "\n", "#a855f7");
+  await executePythonCode(val, appendConsole);
+}
+
+document.getElementById("console-chat-send").onclick = handleConsoleChatSubmit;
+document.getElementById("console-chat-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); handleConsoleChatSubmit(); }
+});
+
+// Mini Sınav Zamanlayıcısı
+function startMiniExam() {
+  clearInterval(examTimerHandle);
+  appState.examActive = true;
+  appState.examScores = {};
+  appState.examSecondsLeft = 900;
+  renderCenterPane();
+  examTimerHandle = setInterval(() => {
+    appState.examSecondsLeft--;
+    if (appState.examSecondsLeft <= 0) {
+      finishMiniExam();
+    } else if (appState.mode === "exam") {
+      renderCenterPane();
+    }
+  }, 1000);
+}
+
+function finishMiniExam() {
+  clearInterval(examTimerHandle);
+  appState.examActive = false;
+  const total = Object.keys(appState.examScores).length;
+  showToast(`📝 Sınav tamamlandı! Skorun: ${total} / 6`);
+}
+
+// Serbest Kod Modalı
+function openFreeModal() { document.getElementById("freecode-modal").classList.add("open"); }
+function closeFreeModal() { document.getElementById("freecode-modal").classList.remove("open"); }
+async function runFreeCode() {
+  const out = document.getElementById("free-output");
+  out.textContent = "";
+  await executePythonCode(document.getElementById("free-editor").value, txt => {
+    out.textContent += txt;
+  });
+}
+
+// Tema Değiştirici
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute("data-theme") === "dark";
+  html.setAttribute("data-theme", isDark ? "light" : "dark");
+  document.getElementById("theme-btn").textContent = isDark ? "🌙 Koyu Tema" : "☀️ Beyaz-Mor";
+}
+
+// Panel Boyutlandırma (Resizer)
+function setupResizer(resizerId, prevEl) {
+  const res = document.getElementById(resizerId);
+  if (!res || !prevEl) return;
+  res.addEventListener("mousedown", e => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = prevEl.getBoundingClientRect().width;
+    const onMove = ev => {
+      prevEl.style.width = Math.max(180, startW + (ev.clientX - startX)) + "px";
+      prevEl.style.flex = "none";
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  });
+}
+
+/* ============================================================================
+   8. BAŞLATMA
+   ============================================================================ */
+window.addEventListener("DOMContentLoaded", () => {
+  loadSavedState();
+  initGate();
+  renderAll();
+  setupResizer("resizer-1", document.getElementById("sidebar-list"));
+  setupResizer("resizer-2", document.getElementById("center-pane"));
+  initPythonEngine();
+});
+</script>
+</body>
+</html>
